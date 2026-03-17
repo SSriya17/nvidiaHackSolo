@@ -11,6 +11,8 @@ module.exports = class PrivacyRouter {
       CREDIT_CARD: /\b(?:\d[ -]*?){13,16}\b/g,
       EMAIL: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
       PHONE: /\b(?:\+?1[-. ]?)?\(?([0-9]{3})\)?[-. ]?([0-9]{3})[-. ]?([0-9]{4})\b/g,
+      // Common "password: ..." / "pwd=..." patterns (value redacted)
+      PASSWORD: /\b(?:password|pass|pwd)\s*[:=]\s*[^\s,;]+/gi,
     };
   }
 
@@ -29,7 +31,8 @@ module.exports = class PrivacyRouter {
         matches.forEach(match => {
           sanitizationLog.push({
             type,
-            original: match[0],
+            // Never persist or broadcast raw matched secret/PII.
+            redacted: `[REDACTED ${type}]`,
             timestamp: new Date().toISOString()
           });
         });
