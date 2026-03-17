@@ -1,0 +1,32 @@
+# OpenShell Policy Specification for Guardian-Safe
+# Ensures "deny-by-default" access model
+
+version: 1.0
+kind: AgentPolicy
+metadata:
+  name: guardian-safe-sandbox
+  description: NemoClaw agent sandbox policy limiting file and network access.
+
+spec:
+  # File System Access Control
+  fsRules:
+    defaultAction: deny
+    allowPaths:
+      - /Users/sreya/nvidiaHackSolo/src/**
+      - /Users/sreya/nvidiaHackSolo/public/**
+      - /Users/sreya/nvidiaHackSolo/policy.yaml
+
+  # Network Egress Control
+  networkRules:
+    defaultEgressAction: deny
+    allowEgressHosts:
+      - build.nvidia.com
+      - "*.shortesthack.com"
+      - "*.npmjs.com" # Required for package installation
+      - "*.github.com" # Required for Git operations
+
+  # Agent Skills Restriction
+  skillRules:
+    requireApproval: true
+    approvedSkills:
+      - PrivacyRouter
