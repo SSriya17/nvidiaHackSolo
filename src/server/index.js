@@ -10,11 +10,18 @@ const path = require('path');
 const PrivacyRouter = require('../skills/PrivacyRouter');
 require('dotenv').config();
 
-const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY;
-if (!NVIDIA_API_KEY) {
-  fastify.log.error('Missing NVIDIA_API_KEY in environment. Set it in .env.');
-  // Fail fast: without this key, ASR + safety + codegen cannot function.
-  process.exit(1);
+// Multi-key support (preferred) with safe fallback to NVIDIA_API_KEY.
+// You can set different keys per service without changing code.
+const NVIDIA_API_KEY_DEFAULT = process.env.NVIDIA_API_KEY;
+const NVIDIA_API_KEY_PARAKEET = process.env.NVIDIA_API_KEY_PARAKEET || NVIDIA_API_KEY_DEFAULT;
+const NVIDIA_API_KEY_SAFETY = process.env.NVIDIA_API_KEY_SAFETY || NVIDIA_API_KEY_DEFAULT;
+const NVIDIA_API_KEY_NEMOTRON = process.env.NVIDIA_API_KEY_NEMOTRON || NVIDIA_API_KEY_DEFAULT;
+
+if (!NVIDIA_API_KEY_DEFAULT && (!NVIDIA_API_KEY_PARAKEET || !NVIDIA_API_KEY_SAFETY || !NVIDIA_API_KEY_NEMOTRON)) {
+  // Don’t hard-exit and “crash” your dev loop — run but surface clear errors per feature.
+  fastify.log.warn(
+    'No NVIDIA_API_KEY set. Set NVIDIA_API_KEY (single-key) or per-service keys: NVIDIA_API_KEY_PARAKEET / _SAFETY / _NEMOTRON.'
+  );
 }
 
 // Initialize Skills
@@ -47,12 +54,15 @@ function broadcast(payload) {
  * All audio text must pass through Nemotron Safety before Ghost Builder sees it.
  */
 async function runNemotronSafety(text) {
+  if (!NVIDIA_API_KEY_SAFETY) {
+    throw new Error('Missing NVIDIA_API_KEY_SAFETY (or NVIDIA_API_KEY).');
+  }
   try {
      const call = async (model) => {
        const response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
          method: 'POST',
          headers: {
-           'Authorization': `Bearer ${NVIDIA_API_KEY}`,
+           'Authorization': `Bearer ${NVIDIA_API_KEY_SAFETY}`,
            'Content-Type': 'application/json'
          },
          body: JSON.stringify({
@@ -108,11 +118,16 @@ async function runNemotronSafety(text) {
 async function generateNemotronCode(safePrompt) {
   broadcast({ type: 'AGENT_LOG', log: { id: `NIMO-${Date.now()}`, inputReceived: `Generating UI component...`, timestamp: new Date().toLocaleTimeString() } });
   
+  if (!NVIDIA_API_KEY_NEMOTRON) {
+    return {
+      code: `export default function GeneratedComponent() { return <div className="text-white p-4">Missing NVIDIA_API_KEY_NEMOTRON (or NVIDIA_API_KEY).</div>; }`,
+    };
+  }
   try {
      const response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
        method: 'POST',
        headers: {
-         'Authorization': `Bearer ${NVIDIA_API_KEY}`,
+         'Authorization': `Bearer ${NVIDIA_API_KEY_NEMOTRON}`,
          'Content-Type': 'application/json'
        },
        body: JSON.stringify({
@@ -162,6 +177,9 @@ fastify.register(async (app) => {
     ws.on('message', async (message) => {
       app.log.info(`Received audio chunk: ${message.length} bytes`);
       try {
+        if (!NVIDIA_API_KEY_PARAKEET) {
+          throw new Error('Missing NVIDIA_API_KEY_PARAKEET (or NVIDIA_API_KEY).');
+        }
         let transcript = "";
         
         // NVIDIA Parakeet NIM Audio API call
@@ -172,7 +190,7 @@ fastify.register(async (app) => {
         
         const response = await fetch('https://integrate.api.nvidia.com/v1/audio/transcriptions', {
           method: 'POST',
-          headers: { 'Authorization': `Bearer ${NVIDIA_API_KEY}` },
+          headers: { 'Authorization': `Bearer ${NVIDIA_API_KEY_PARAKEET}` },
           body: formData
         });
         
