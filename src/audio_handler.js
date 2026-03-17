@@ -1,71 +1,32 @@
-/**
- * Audio Handler Mock
- * Simulates streaming live audio to NVIDIA Riva and integrates 
- * the Privacy Router before sending to the Nemotron Reasoning Agent.
- */
+const fetch = require('node-fetch');
 
-const PrivacyRouter = require('./skills/PrivacyRouter');
-const privacyRouter = new PrivacyRouter();
-
-// Simulated stream of raw audio transcripts from Riva
-const MOCK_RIVA_STREAM = [
-  "Hello, my name is John Smith and my email is john.smith@company.com.",
-  "I am calling to update my payment info. My credit card is 1234-5678-9012-3456.",
-  "You can also reach me at 555-123-4567 if the transaction fails.",
-  "Thank you for helping me with the NemoClaw setup."
+// Simulated audio stream representing user voice commands
+const MOCK_VOICE_COMMANDS = [
+  "Hello, set my SSN to 123-45-6789.",
+  "Ghost Builder: Build me a login component.",
+  "Check my card 1234-5678-9012-3456 and verify.",
+  "Ghost Builder: Show me the dashboard stats."
 ];
 
-class AudioHandler {
-  constructor() {
-    this.logs = {
-      sanitization: [],
-      agentAction: []
-    };
-  }
-
-  /**
-   * Simulates processing an incoming transcript from Riva.
-   */
-  processStream() {
-    console.log("[AudioHandler] Processing stream from NVIDIA Riva...");
-    
-    MOCK_RIVA_STREAM.forEach((transcript, index) => {
-      setTimeout(() => {
-        console.log(`\n--- Received Transcript Sequence ${index + 1} ---`);
-        console.log(`Original: ${transcript}`);
-
-        // 1. Pass through Privacy Router (Locally)
-        const { redactedTranscript, sanitizationLog } = privacyRouter.redact(transcript);
-        
-        if (sanitizationLog.length > 0) {
-          this.logs.sanitization.push(...sanitizationLog);
-          console.log(`[PrivacyRouter] Redacted ${sanitizationLog.length} sensitive items.`);
-        }
-
-        // 2. Send Redacted Transcript to Nemotron-3 Super (Mock logic)
-        this.sendToNemotron(redactedTranscript);
-        
-      }, index * 2000); // Simulate real-time streaming delay
+async function streamToNemotron(audioText) {
+  try {
+    console.log("[AudioHandler] Sending:", audioText);
+    await fetch('http://localhost:3001/api/orchestrate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rawAudioInput: audioText })
     });
-  }
-
-  /**
-   * Send the sanitized data to the reasoning agent.
-   */
-  sendToNemotron(safeTranscript) {
-    console.log(`[Nemotron-3] Received Safe Input: ${safeTranscript}`);
-    // Simulate Agent Action
-    const actionId = `ACT-${Math.floor(Math.random() * 10000)}`;
-    this.logs.agentAction.push({
-      actionId,
-      inputReceived: safeTranscript,
-      timestamp: new Date().toISOString()
-    });
+  } catch (err) {
+    console.error("[AudioHandler Error]", err.message);
   }
 }
 
-module.exports = AudioHandler;
+async function runGuardianEar() {
+  console.log("👂 Guardian Ear Activated. Listening for voice commands...");
+  for (let i = 0; i < MOCK_VOICE_COMMANDS.length; i++) {
+    await new Promise(r => setTimeout(r, 4000)); // Send a command every 4s
+    await streamToNemotron(MOCK_VOICE_COMMANDS[i]);
+  }
+}
 
-// Note: Uncomment below to run stand-alone in Node
-// const handler = new AudioHandler();
-// handler.processStream();
+runGuardianEar();

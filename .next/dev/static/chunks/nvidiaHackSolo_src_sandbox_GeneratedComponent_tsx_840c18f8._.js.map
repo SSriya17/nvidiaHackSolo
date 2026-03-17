@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///Users/sreya/nvidiaHackSolo/src/sandbox/GeneratedComponent.tsx"],"sourcesContent":["const GeneratedComponent = () => {\n    return (\n        <div className=\"flex flex-col items-center justify-center p-8 bg-black/40 border-2 border-dashed border-gray-600 rounded-xl relative overflow-hidden\">\n            <h3 className=\"text-gray-400 font-mono flex items-center gap-2\">\n                <span className=\"w-2 h-2 rounded-full bg-nemogreen-400 animate-pulse\"></span>\n                Waiting for Agent Input...\n            </h3>\n        </div>\n    );\n};\n\nexport default GeneratedComponent;\n"],"names":[],"mappings":";;;;;;AAAA,MAAM,qBAAqB;IACvB,qBACI,+MAAC;QAAI,WAAU;kBACX,cAAA,+MAAC;YAAG,WAAU;;8BACV,+MAAC;oBAAK,WAAU;;;;;;gBAA6D;;;;;;;;;;;;AAK7F;KATM;uCAWS"}}]
+}
